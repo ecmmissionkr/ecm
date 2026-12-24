@@ -1272,3 +1272,17 @@ img[src$="camp.jpg"] { object-position: center 80%; }
 
 /* 오른쪽 끝 메뉴의 하위 목록은 안쪽으로 펼침 */
 .nav-desktop .nav-group:last-child .nav-dropdown { left: auto; right: 0; }
+
+/* 좁은 화면·큰 글씨에서도 후원 계좌가 화면 밖으로 나가지 않게 */
+@media (max-width: 920px) {
+  .hero-strip, .zigzag-item, .dashboard-grid, .give-invite, .sub-hero-grid, .field-header, .card-grid-3 { grid-template-columns: minmax(0, 1fr); }
+}
+.sub-hero-grid > *, .give-invite > * { min-width: 0; }
+@media (max-width: 680px) {
+  .give-invite { padding: 22px 16px !important; }
+  .account-card { padding: 20px 16px; }
+  .account-number { font-size: clamp(18px, 6.4vw, 26px); }
+  .account-card .btn { width: 100%; padding-left: 12px; padding-right: 12px; }
+  .sub-hero h1 span[style*="nowrap"] { display: block; font-size: min(1em, 7.4vw); }
+  .spec-row > *, .footer-inner > * { min-width: 0; overflow-wrap: anywhere; }
+}
