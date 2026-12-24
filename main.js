@@ -35,3 +35,25 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+
+// 계좌번호는 글씨 크기 설정(카카오톡 등)과 상관없이 상자 폭에 맞춰 한 줄로 줄인다
+function fitNumbers() {
+  document.querySelectorAll('.account-number, .sub-hero h1 span[style*="nowrap"]').forEach(el => {
+    el.style.display = el.style.overflow = el.style.fontSize = "";
+    // 줄 안에 있는 글자(제목의 계좌번호)는 넘칠 때만 손댄다
+    if (getComputedStyle(el).display === "inline" && el.offsetWidth <= el.parentElement.clientWidth) return;
+    el.style.display = "block";
+    el.style.overflow = "hidden";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    for (let i = 0; i < 60 && size > 6 && el.scrollWidth > el.clientWidth; i++) {
+      size *= 0.95;
+      el.style.fontSize = size + "px";
+    }
+  });
+}
+document.addEventListener("DOMContentLoaded", fitNumbers);
+window.addEventListener("load", fitNumbers);
+window.addEventListener("resize", fitNumbers);
+if (document.fonts) document.fonts.ready.then(fitNumbers);
+// 앱이 글씨 크기를 늦게 적용하는 경우를 위해 한 번 더 맞춘다
+[300, 1000, 2500].forEach(t => setTimeout(fitNumbers, t));

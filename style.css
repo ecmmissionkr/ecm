@@ -1286,3 +1286,6 @@ img[src$="camp.jpg"] { object-position: center 80%; }
   .sub-hero h1 span[style*="nowrap"] { display: block; font-size: min(1em, 7.4vw); }
   .spec-row > *, .footer-inner > * { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* 큰 글씨에서 긴 글자는 줄바꿈 */
+body { overflow-wrap: anywhere; }
