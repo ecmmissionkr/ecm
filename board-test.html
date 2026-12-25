@@ -43,9 +43,20 @@
     <p id="status" role="status">불러오는 중입니다.</p>
     <div id="bar" class="board-actions">
       <button type="button" id="login" class="btn btn-outline">구글로 로그인</button>
+      <button type="button" id="openEmail" class="btn btn-outline" hidden>이메일로 로그인</button>
       <button type="button" id="logout" class="btn btn-outline" hidden>로그아웃</button>
       <button type="button" id="openWrite" class="btn btn-amber" hidden>글쓰기</button>
     </div>
+    <form id="emailForm" class="write-form" hidden>
+      <b>구글 계정이 없으면 이메일로 로그인</b>
+      <label>이메일 <input type="email" name="email" autocomplete="username" required></label>
+      <label>비밀번호 (6자 이상) <input type="password" name="password" autocomplete="current-password" minlength="6"></label>
+      <div class="board-actions">
+        <button type="button" id="reset" class="btn btn-outline">비밀번호 재설정</button>
+        <button type="button" id="signup" class="btn btn-outline">처음이에요 (가입)</button>
+        <button type="submit" class="btn btn-amber">이메일로 로그인</button>
+      </div>
+    </form>
     <div id="list" class="board-list"></div>
     <form id="write" class="write-form" hidden>
       <label>구분 <select name="category"><option>소식</option><option>기도제목</option></select></label>
@@ -76,6 +87,6 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script type="module" src="board-test.js?v=20"></script><script src="main.js?v=15"></script>
+<script type="module" src="board-test.js?v=21"></script><script src="main.js?v=15"></script>
 </body>
 </html>

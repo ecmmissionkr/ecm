@@ -6,7 +6,9 @@ const demo = !firebaseConfig.apiKey;
 let me = null;        // { uid, name, admin }
 let posts = [];
 let writing = false;  // 글쓰기 화면이 열려 있는지
-let api;              // { login, logout, add, remove }
+let api;              // { login, logout, add, remove, email... }
+let emailing = false; // 이메일 로그인 칸이 열려 있는지
+let notice = "";      // 로그아웃된 뒤에 보여 줄 안내
 
 const say = text => { $("status").textContent = text; };
 
@@ -52,6 +54,9 @@ function render() {
   $("login").hidden = !!api?.user();
   $("logout").hidden = !api?.user();
   if (!me) writing = false;
+  if (me) emailing = false;
+  $("openEmail").hidden = demo || !!api?.user();
+  $("emailForm").hidden = !emailing || !!api?.user();
   $("write").hidden = !writing;
   $("bar").hidden = $("list").hidden = writing;
   $("openWrite").hidden = !me;
@@ -114,7 +119,8 @@ async function firebaseApi() {
 
   A.onAuthStateChanged(auth, async user => {
     me = null;
-    if (!user) say("글을 쓰려면 로그인하세요.");
+    if (!user) { say(notice || "글을 쓰려면 로그인하세요."); notice = ""; }
+    else if (!user.emailVerified) say("이메일 확인이 필요합니다.");
     else {
       try {
         const doc = await F.getDoc(F.doc(db, "approved", user.email.toLowerCase()));
@@ -125,8 +131,44 @@ async function firebaseApi() {
     render();
   });
 
+  auth.languageCode = "ko";   // 확인·재설정 메일을 한국어로
+  const ERRORS = {
+    "auth/invalid-credential": "이메일이나 비밀번호가 맞지 않습니다.",
+    "auth/email-already-in-use": "이미 가입된 이메일입니다. 로그인하거나 '비밀번호 재설정'을 눌러 주세요.",
+    "auth/weak-password": "비밀번호는 6자 이상이어야 합니다.",
+    "auth/password-does-not-meet-requirements": "비밀번호를 더 길고 복잡하게 만들어 주세요.",
+    "auth/invalid-email": "이메일 주소를 확인해 주세요.",
+    "auth/too-many-requests": "시도가 많았습니다. 잠시 뒤에 다시 해 주세요.",
+    "auth/operation-not-allowed": "이메일 로그인이 아직 켜져 있지 않습니다."
+  };
+  const fail = e => say(ERRORS[e.code] || "처리하지 못했습니다. (" + e.code + ")");
+  // 메일 주인만 글을 쓸 수 있도록, 확인 전에는 로그아웃 상태로 둠
+  async function askToVerify(user) {
+    try {
+      await A.sendEmailVerification(user);
+      notice = user.email + "로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 다시 로그인하세요. 안 보이면 스팸함도 확인하세요.";
+    } catch (e) {
+      notice = "확인 메일을 보내지 못했습니다. 앞서 받은 메일의 링크를 누르거나 잠시 뒤 다시 해 주세요.";
+    }
+    await A.signOut(auth);
+  }
+
   return {
     user: () => auth.currentUser,
+    async emailSignup(email, password) {
+      try { await askToVerify((await A.createUserWithEmailAndPassword(auth, email, password)).user); }
+      catch (e) { fail(e); }
+    },
+    async emailLogin(email, password) {
+      try {
+        const { user } = await A.signInWithEmailAndPassword(auth, email, password);
+        if (!user.emailVerified) await askToVerify(user);
+      } catch (e) { fail(e); }
+    },
+    async reset(email) {
+      try { await A.sendPasswordResetEmail(auth, email); say("가입된 주소라면 재설정 메일이 갑니다. 스팸함도 확인하세요."); }
+      catch (e) { fail(e); }
+    },
     login: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(e => say("로그인하지 못했습니다. (" + e.code + ")")),
     logout: () => A.signOut(auth),
     add(data, photo) {
@@ -151,6 +193,20 @@ async function firebaseApi() {
 
 $("login").onclick = () => api.login();
 $("logout").onclick = () => api.logout();
+async function emailAction(kind) {
+  const form = $("emailForm"), email = form.elements.email.value.trim(), password = form.elements.password.value;
+  if (!form.elements.email.checkValidity() || !email) return say("이메일 주소를 입력하세요.");
+  if (kind !== "reset" && password.length < 6) return say("비밀번호를 6자 이상 입력하세요.");
+  const buttons = form.querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+  await api[kind](email, password);
+  form.elements.password.value = "";
+  buttons.forEach(b => b.disabled = false);
+}
+$("openEmail").onclick = () => { emailing = !emailing; render(); if (emailing) $("emailForm").elements.email.focus(); };
+$("emailForm").onsubmit = e => { e.preventDefault(); emailAction("emailLogin"); };
+$("signup").onclick = () => emailAction("emailSignup");
+$("reset").onclick = () => emailAction("reset");
 $("openWrite").onclick = () => { writing = true; say(""); render(); $("write").elements.title.focus(); };
 $("cancelWrite").onclick = () => { $("write").reset(); writing = false; render(); };
 $("write").onsubmit = async e => {
