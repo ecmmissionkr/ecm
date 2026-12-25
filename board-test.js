@@ -3,7 +3,7 @@ import { firebaseConfig } from "./firebase-config.js?v=19";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const $ = id => document.getElementById(id);
 const demo = !firebaseConfig.apiKey;
-let me = null;        // { uid, name, admin }
+let me = null;        // { uid, name, admin, write }
 let posts = [];
 let writing = false;  // 글쓰기 화면이 열려 있는지
 let api;              // { login, logout, add, remove, email... }
@@ -50,23 +50,77 @@ async function showPhoto(item, p) {
   } catch (e) { img.remove(); say("사진을 불러오지 못했습니다. (" + (e.code || e.message) + ")"); }
 }
 
+const drafts = new Map();   // 화면이 다시 그려져도 쓰던 댓글을 지키기 위해
+async function showSocial(box, p) {
+  let data;
+  try { data = await api.social(p.id); }
+  catch (e) { box.replaceChildren(el("p", "", "댓글을 불러오지 못했습니다. (" + (e.code || e.message) + ")")); return; }
+  const liked = !!me && data.likes.includes(me.uid);
+  // 누른 버튼을 잠그고 처리한 뒤 이 글의 댓글·좋아요만 다시 불러옴
+  const act = async (button, work, failText) => {
+    button.disabled = true;
+    try { await work(); await showSocial(box, p); }
+    catch (e) { say(failText + " (" + (e.code || e.message) + ")"); button.disabled = false; }
+  };
+  const like = el("button", "tab-btn" + (liked ? " liked" : ""), (liked ? "♥" : "♡") + " 좋아요 " + data.likes.length);
+  like.type = "button";
+  like.setAttribute("aria-pressed", liked);
+  like.onclick = () => me ? act(like, () => api.like(p.id, !liked), "좋아요를 처리하지 못했습니다.")
+                          : say("좋아요는 로그인한 회원만 누를 수 있습니다.");
+  const nodes = [like, el("p", "comment-count", "댓글 " + data.comments.length)];
+  for (const c of data.comments) {
+    const row = el("div", "comment");
+    row.append(el("b", "", c.authorName), el("span", "comment-date", c.date), el("p", "", c.body));
+    if (me && (me.admin || me.uid === c.authorUid || me.uid === p.authorUid)) {
+      const del = el("button", "tab-btn", "댓글 삭제");
+      del.type = "button";
+      del.onclick = () => { if (confirm("이 댓글을 삭제할까요?")) act(del, () => api.uncomment(p.id, c.id), "삭제하지 못했습니다."); };
+      row.append(del);
+    }
+    nodes.push(row);
+  }
+  if (me) {
+    const form = el("form", "comment-form");
+    const input = el("textarea");
+    input.rows = 2; input.maxLength = 1000; input.required = true;
+    input.placeholder = "댓글 (연락처 등 개인정보는 쓰지 마세요)";
+    input.setAttribute("aria-label", "댓글 내용");
+    input.value = drafts.get(p.id) || "";
+    input.oninput = () => drafts.set(p.id, input.value);
+    const send = el("button", "btn btn-outline", "댓글 달기");
+    form.append(input, send);
+    form.onsubmit = e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (text) act(send, async () => { await api.comment(p.id, text); drafts.delete(p.id); }, "댓글을 올리지 못했습니다.");
+    };
+    nodes.push(form);
+  } else nodes.push(el("p", "comment-date", "댓글은 로그인한 회원만 쓸 수 있습니다."));
+  box.replaceChildren(...nodes);
+}
+
 function render() {
   $("login").hidden = !!api?.user();
   $("logout").hidden = !api?.user();
-  if (!me) writing = false;
+  if (!me?.write) writing = false;
   if (me) emailing = false;
   $("openEmail").hidden = demo || !!api?.user();
   $("emailForm").hidden = !emailing || !!api?.user();
   $("write").hidden = !writing;
   $("bar").hidden = $("list").hidden = writing;
-  $("openWrite").hidden = !me;
+  $("openWrite").hidden = !me?.write;
   const list = $("list");
   const opened = new Set([...list.querySelectorAll("details[open]")].map(d => d.dataset.id));
   list.replaceChildren(...posts.map(p => {
     const item = el("details", "board-item");
     const head = el("summary", "board-summary");
     item.dataset.id = p.id;
-    if (p.hasImage) item.ontoggle = () => { if (item.open) showPhoto(item, p); };
+    const social = el("div", "social");
+    item.ontoggle = () => {
+      if (!item.open) return;
+      if (p.hasImage) showPhoto(item, p);
+      showSocial(social, p);
+    };
     head.append(
       el("span", "board-badge " + (p.category === "기도제목" ? "prayer" : "news"), p.category),
       el("span", "board-title", p.title + (p.hasImage ? " 📷" : "")),
@@ -84,6 +138,7 @@ function render() {
       };
       item.append(del);
     }
+    item.append(social);
     item.open = opened.has(p.id);
     return item;
   }));
@@ -92,13 +147,18 @@ function render() {
 
 function demoApi() {
   let user = null, n = 0;
-  const store = new Map();
+  const store = new Map(), talk = new Map();
+  const of = id => talk.get(id) || talk.set(id, { comments: [], likes: [] }).get(id);
   return {
     user: () => user,
-    login() { user = true; me = { uid: "demo", name: "관리자(연습)", admin: true }; say("연습 모드: 글은 새로고침하면 사라집니다."); render(); },
+    login() { user = true; me = { uid: "demo", name: "관리자(연습)", admin: true, write: true }; say("연습 모드: 글은 새로고침하면 사라집니다."); render(); },
     logout() { user = me = null; say("연습 모드입니다. 로그인 버튼을 눌러 보세요."); render(); },
     async add(data, photo) { const id = String(++n); if (photo) store.set(id, photo); posts.unshift({ ...data, hasImage: !!photo, id, authorName: me.name, authorUid: me.uid, date: new Date().toLocaleDateString("ko-KR") }); render(); },
     async photo(id) { return store.get(id); },
+    async social(id) { return of(id); },
+    async like(id, on) { of(id).likes = on ? [me.uid] : []; },
+    async comment(id, body) { of(id).comments.push({ id: String(++n), body, authorName: me.name, authorUid: me.uid, date: new Date().toLocaleDateString("ko-KR") }); },
+    async uncomment(id, cid) { of(id).comments = of(id).comments.filter(c => c.id !== cid); },
     async remove(p) { store.delete(p.id); posts = posts.filter(x => x.id !== p.id); render(); }
   };
 }
@@ -124,7 +184,9 @@ async function firebaseApi() {
     else {
       try {
         const doc = await F.getDoc(F.doc(db, "approved", user.email.toLowerCase()));
-        if (doc.exists()) { me = { uid: user.uid, name: doc.data().name, admin: doc.data().admin === true }; say(me.name + "님, 로그인되었습니다."); }
+        if (doc.exists()) { const admin = doc.data().admin === true;
+          me = { uid: user.uid, name: doc.data().name, admin, write: admin || doc.data().write !== false };
+          say(me.name + "님, 로그인되었습니다." + (me.write ? "" : " (댓글·좋아요 가능)")); }
         else say(user.email + " 계정은 아직 승인되지 않았습니다. 관리자에게 알려 주세요.");
       } catch (e) { say("회원 확인에 실패했습니다. (" + e.code + ")"); }
     }
@@ -182,8 +244,27 @@ async function firebaseApi() {
       if (!snap.exists()) throw new Error("사진 없음");
       return snap.data().data;
     },
-    remove(p) {
+    async social(id) {
+      const [c, l] = await Promise.all([
+        F.getDocs(F.query(F.collection(db, "posts", id, "comments"), F.orderBy("createdAt"))),
+        F.getDocs(F.collection(db, "posts", id, "likes"))]);
+      return {
+        comments: c.docs.map(d => { const v = d.data(); return { ...v, id: d.id, date: v.createdAt.toDate().toLocaleDateString("ko-KR") }; }),
+        likes: l.docs.map(d => d.id)
+      };
+    },
+    like(id, on) {
+      const ref = F.doc(db, "posts", id, "likes", me.uid);
+      return on ? F.setDoc(ref, { createdAt: F.serverTimestamp() }) : F.deleteDoc(ref);
+    },
+    comment: (id, body) => F.addDoc(F.collection(db, "posts", id, "comments"),
+      { body, authorName: me.name, authorUid: me.uid, createdAt: F.serverTimestamp() }),
+    uncomment: (id, cid) => F.deleteDoc(F.doc(db, "posts", id, "comments", cid)),
+    async remove(p) {
       const batch = F.writeBatch(db);
+      // 달린 댓글과 좋아요도 함께 삭제
+      for (const name of ["comments", "likes"])
+        (await F.getDocs(F.collection(db, "posts", p.id, name))).forEach(d => batch.delete(d.ref));
       batch.delete(F.doc(db, "posts", p.id));
       if (p.hasImage) batch.delete(F.doc(db, "images", p.id));
       return batch.commit();
