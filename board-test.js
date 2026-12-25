@@ -1,4 +1,4 @@
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig } from "./firebase-config.js?v=19";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const $ = id => document.getElementById(id);
