@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const demo = !firebaseConfig.apiKey;
 let me = null;        // { uid, name, admin }
 let posts = [];
+let writing = false;  // 글쓰기 화면이 열려 있는지
 let api;              // { login, logout, add, remove }
 
 const say = text => { $("status").textContent = text; };
@@ -19,7 +20,10 @@ function el(tag, cls, text) {
 function render() {
   $("login").hidden = !!api?.user();
   $("logout").hidden = !api?.user();
-  $("write").hidden = !me;
+  if (!me) writing = false;
+  $("write").hidden = !writing;
+  $("bar").hidden = $("list").hidden = writing;
+  $("openWrite").hidden = !me;
   const list = $("list");
   list.replaceChildren(...posts.map(p => {
     const item = el("details", "board-item");
@@ -95,13 +99,15 @@ async function firebaseApi() {
 
 $("login").onclick = () => api.login();
 $("logout").onclick = () => api.logout();
+$("openWrite").onclick = () => { writing = true; say(""); render(); $("write").elements.title.focus(); };
+$("cancelWrite").onclick = () => { $("write").reset(); writing = false; render(); };
 $("write").onsubmit = async e => {
   e.preventDefault();
   const form = e.target, button = form.querySelector("[type=submit]");
   const data = { category: form.category.value, title: form.elements.title.value.trim(), body: form.body.value.trim() };
   if (!data.title || !data.body) return say("제목과 내용을 입력하세요.");
   button.disabled = true;
-  try { await api.add(data); form.reset(); say("글을 올렸습니다."); }
+  try { await api.add(data); form.reset(); writing = false; render(); say("글을 올렸습니다."); }
   catch (err) { say("글을 올리지 못했습니다. (" + (err.code || err.message) + ")"); }
   button.disabled = false;
 };

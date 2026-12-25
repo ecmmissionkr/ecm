@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css?v=15">
   <style>
     [hidden]{display:none !important}
+    .board-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0 0 16px}
     .write-form{display:grid;gap:12px;margin:0 0 28px}
     .write-form[hidden]{display:none}
     .write-form label{display:grid;gap:4px;font-weight:700}
@@ -39,15 +40,19 @@
     <h1>테스트 게시판</h1>
     <p id="kakao" hidden>카카오톡 안에서는 구글 로그인이 막힙니다. 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
     <p id="status" role="status">불러오는 중입니다.</p>
-    <p><button type="button" id="login" class="btn btn-primary">구글로 로그인</button>
-       <button type="button" id="logout" class="btn btn-outline" hidden>로그아웃</button></p>
+    <div id="bar" class="board-actions">
+      <button type="button" id="login" class="btn btn-outline">구글로 로그인</button>
+      <button type="button" id="logout" class="btn btn-outline" hidden>로그아웃</button>
+      <button type="button" id="openWrite" class="btn btn-amber" hidden>글쓰기</button>
+    </div>
+    <div id="list" class="board-list"></div>
     <form id="write" class="write-form" hidden>
       <label>구분 <select name="category"><option>소식</option><option>기도제목</option></select></label>
       <label>제목 <input name="title" maxlength="100" required></label>
       <label>내용 <textarea name="body" rows="6" maxlength="5000" required></textarea></label>
       <button type="submit" class="btn btn-amber">글 올리기</button>
+      <button type="button" id="cancelWrite" class="btn btn-outline">취소</button>
     </form>
-    <div id="list" class="board-list"></div>
   </div>
 </section>
 </main>
@@ -69,6 +74,6 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script type="module" src="board-test.js"></script><script src="main.js?v=15"></script>
+<script type="module" src="board-test.js?v=18"></script><script src="main.js?v=15"></script>
 </body>
 </html>
