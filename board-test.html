@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>테스트 게시판 | ECM 선교회</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=15">
+  <style>
+    [hidden]{display:none !important}
+    .write-form{display:grid;gap:12px;margin:0 0 28px}
+    .write-form[hidden]{display:none}
+    .write-form label{display:grid;gap:4px;font-weight:700}
+    .write-form input,.write-form select,.write-form textarea{font:inherit;font-weight:400;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--sage-border);border-radius:var(--radius-sm);background:var(--white)}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand"><span class="brand-dot" aria-hidden="true"></span>ECM 선교회</a>
+    <nav class="nav-desktop" aria-label="주 메뉴">
+      <div class="nav-group"><a href="about.html" class="nav-top">선교회 소개</a><div class="nav-dropdown"><a href="about.html">선교회 소개</a><a href="ministry.html">주요 사역</a><a href="org.html">임원 및 조직</a><a href="charter.html">정관</a></div></div><div class="nav-group"><a href="youth.html" class="nav-top">사역 안내</a><div class="nav-dropdown"><a href="youth.html">학생·청년</a><a href="senior.html">장년·은퇴</a><a href="other.html">기타 사역</a><a href="field.html">협력 사역 현장</a></div></div><div class="nav-group is-active"><a href="news.html" class="nav-top">소식·기도</a><div class="nav-dropdown"><a href="news.html">소식과 기도제목</a></div></div><div class="nav-group"><a href="member.html" class="nav-top">회원·후원 안내</a><div class="nav-dropdown"><a href="member.html">회원 구분</a><a href="give.html">후원 계좌</a><a href="join.html">회원 가입 신청</a></div></div>
+    </nav>
+    <button type="button" id="menuToggle" class="menu-toggle" aria-expanded="false" aria-controls="mobileDrawer">☰ 메뉴</button>
+  </div>
+  <div id="mobileDrawer" class="mobile-drawer" aria-label="모바일 메뉴">
+    <div class="mobile-grid">
+      <div><div class="mobile-group-title">선교회 소개</div><div class="mobile-links"><a href="about.html">선교회 소개</a><a href="ministry.html">주요 사역</a><a href="org.html">임원 및 조직</a><a href="charter.html">정관</a></div></div><div><div class="mobile-group-title">사역 안내</div><div class="mobile-links"><a href="youth.html">학생·청년</a><a href="senior.html">장년·은퇴</a><a href="other.html">기타 사역</a><a href="field.html">협력 사역 현장</a></div></div><div><div class="mobile-group-title">소식·기도</div><div class="mobile-links"><a href="news.html">소식과 기도제목</a></div></div><div><div class="mobile-group-title">회원·후원 안내</div><div class="mobile-links"><a href="member.html">회원 구분</a><a href="give.html">후원 계좌</a><a href="join.html">회원 가입 신청</a></div></div>
+    </div>
+  </div>
+</header>
+<main>
+<section class="page-body">
+  <div class="container-narrow">
+    <span class="pill pill-amber">시험용</span>
+    <h1>테스트 게시판</h1>
+    <p id="kakao" hidden>카카오톡 안에서는 구글 로그인이 막힙니다. 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
+    <p id="status" role="status">불러오는 중입니다.</p>
+    <p><button type="button" id="login" class="btn btn-primary">구글로 로그인</button>
+       <button type="button" id="logout" class="btn btn-outline" hidden>로그아웃</button></p>
+    <form id="write" class="write-form" hidden>
+      <label>구분 <select name="category"><option>소식</option><option>기도제목</option></select></label>
+      <label>제목 <input name="title" maxlength="100" required></label>
+      <label>내용 <textarea name="body" rows="6" maxlength="5000" required></textarea></label>
+      <button type="submit" class="btn btn-amber">글 올리기</button>
+    </form>
+    <div id="list" class="board-list"></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">이씨엠(ECM) 선교회 · EMPOWERMENT CHURCH MISSION</div>
+      <div>서울특별시 용산구 원효로35나길 26</div>
+      <div>ecm.mission.kr@gmail.com</div>
+    </div>
+    <div class="footer-links">
+      <a href="about.html">선교회 소개</a>
+      <a href="field.html">협력 사역 현장</a>
+      <a href="news.html">소식·기도</a>
+      <a href="give.html">후원 계좌</a>
+      <a href="join.html">회원 가입 신청</a>
+      <a href="charter.html">정관 보기</a>
+    </div>
+  </div>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="board-test.js"></script><script src="main.js?v=15"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function verified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+    function myDoc() {
+      return /databases/$(database)/documents/approved/$(request.auth.token.email.lower());
+    }
+    function isMember() { return verified() && exists(myDoc()); }
+    function isAdmin()  { return isMember() && get(myDoc()).data.get('admin', false) == true; }
+
+    // 승인 명단: 본인 것만 확인 가능. 추가·삭제는 Firebase 콘솔에서만.
+    match /approved/{email} {
+      allow get: if verified() && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
+    // 게시글: 누구나 읽기, 승인 회원만 쓰기, 본인 또는 관리자만 삭제.
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['category','title','body','authorName','authorUid','createdAt'])
+        && request.resource.data.keys().hasAll(['category','title','body','authorName','authorUid','createdAt'])
+        && request.resource.data.category in ['소식','기도제목']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 5000
+        && request.resource.data.authorName == get(myDoc()).data.name
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isMember()
+        && (isAdmin() || resource.data.authorUid == request.auth.uid);
+      allow update: if false;
+    }
+  }
+}
