@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css?v=15">
   <style>
     [hidden]{display:none !important}
+    .post-photo{display:block;max-width:100%;height:auto;margin:0 auto 12px;border-radius:var(--radius-sm)}
     .board-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0 0 16px}
     .write-form{display:grid;gap:12px;margin:0 0 28px}
     .write-form[hidden]{display:none}
@@ -50,6 +51,7 @@
       <label>구분 <select name="category"><option>소식</option><option>기도제목</option></select></label>
       <label>제목 <input name="title" maxlength="100" required></label>
       <label>내용 <textarea name="body" rows="6" maxlength="5000" required></textarea></label>
+      <label>사진 (선택, 1장) <input type="file" name="photo" accept="image/*"></label>
       <button type="submit" class="btn btn-amber">글 올리기</button>
       <button type="button" id="cancelWrite" class="btn btn-outline">취소</button>
     </form>
@@ -74,6 +76,6 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script type="module" src="board-test.js?v=19"></script><script src="main.js?v=15"></script>
+<script type="module" src="board-test.js?v=20"></script><script src="main.js?v=15"></script>
 </body>
 </html>

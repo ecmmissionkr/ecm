@@ -18,12 +18,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 사진: 누구나 보기, 승인 회원이 본인 글에만 첨부, 본인 또는 관리자만 삭제.
+    match /images/{postId} {
+      allow get: if true;
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['data','authorUid'])
+        && request.resource.data.authorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorUid == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 600000
+        && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow delete: if isMember()
+        && (isAdmin() || resource.data.authorUid == request.auth.uid);
+      allow update: if false;
+    }
+
     // 게시글: 누구나 읽기, 승인 회원만 쓰기, 본인 또는 관리자만 삭제.
     match /posts/{postId} {
       allow read: if true;
       allow create: if isMember()
-        && request.resource.data.keys().hasOnly(['category','title','body','authorName','authorUid','createdAt'])
+        && request.resource.data.keys().hasOnly(['category','title','body','authorName','authorUid','createdAt','hasImage'])
         && request.resource.data.keys().hasAll(['category','title','body','authorName','authorUid','createdAt'])
+        && request.resource.data.get('hasImage', false) is bool
         && request.resource.data.category in ['소식','기도제목']
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
